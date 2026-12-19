@@ -49,6 +49,7 @@ jobs:
           done < <(find Upload tests -type f -name '*.php' | sort)
 
           php tests/social_meta_tags_test.php
+          php tests/template_scope_test.php
 
           version="$(sed -n "s/.*'version'[[:space:]]*=>[[:space:]]*'\([^']*\)'.*/\1/p" Upload/inc/plugins/social_meta_tags.php | head -n 1)"
           if [ -z "$version" ]; then

@@ -84,12 +84,46 @@ When enabled and configured, the generated block can also include `og:site_name`
 
 The plugin supplies social-sharing URLs through `og:url`; it does not add a separate HTML `rel="canonical"` link.
 
+## CLI maintenance
+
+The seven warnings in #14 came from one-off Feed Publisher maintenance commands.
+Each defined `NO_PLUGINS` and required `global.php`. MyBB 1.8.41 skipped plugin
+loading but still rendered `headerinclude` with the installed theme markers.
+That left both `$social_meta_tags` and Tab Sub Menu's `$tab_sub_menu_assets`
+undefined. The scheduled task runner uses `inc/init.php` and skips page rendering.
+
+To reproduce the warning, run this from the root of a test forum whose
+`headerinclude` contains `{$social_meta_tags}`.
+
+```php
+<?php
+define('IN_MYBB', 1);
+define('NO_ONLINE', 1);
+define('NO_PLUGINS', 1);
+define('THIS_SCRIPT', 'maintenance.php');
+$_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+$_SERVER['SCRIPT_NAME'] = '/maintenance.php';
+require './global.php';
+```
+
+For database work, replace the final line with `require './inc/init.php';`
+and load the modules the job needs. If the job must render the header with
+plugins disabled, set `$social_meta_tags = '';` and any other installed header
+variables such as `$tab_sub_menu_assets = '';` in the same scope before requiring
+`global.php`.
+
+With plugins enabled, MyBB caches the header before `global_intermediate`.
+A custom loader that fetches or replaces it after this hook must call
+`social_meta_tags_prepare_template_scope()` on the updated cache before
+rendering inside a function.
+
 ## Testing
 
 Run the dependency-free test suite from the repository root:
 
 ```bash
 php tests/social_meta_tags_test.php
+php tests/template_scope_test.php
 ```
 
 The suite uses lightweight MyBB stubs and does not require a MyBB installation.
